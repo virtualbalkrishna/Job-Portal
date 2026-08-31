@@ -25,11 +25,13 @@ const Browse = () => {
           <span>Back</span>
         </Button>
         <h1 className='text-2xl font-bold my-10'>
-          Search results ({allJobs.length})
+          Search results ({searchedQuery ? allJobs.length : 0})
           {searchedQuery && <span className="text-gray-500 text-lg ml-2">for "{searchedQuery}"</span>}
         </h1>
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5'>
-          {allJobs.length <= 0 ? (
+          {!searchedQuery ? (
+            <p className="text-gray-500 col-span-3 text-center py-10">Please use the search bar or select a category to view specific jobs.</p>
+          ) : allJobs.length <= 0 ? (
             <p className="text-gray-500 col-span-3 text-center py-10">No jobs found matching your search.</p>
           ) : (
             allJobs.map((job, index) => (

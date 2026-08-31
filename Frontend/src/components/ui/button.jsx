@@ -1,3 +1,22 @@
+/* ============================================================
+   Button Component (shadcn/ui)
+   ============================================================
+   Purpose:
+     Reusable button primitive with multiple variants and sizes.
+     Supports rendering as a different element via "asChild" (Slot).
+   
+   Props:
+     - variant : "default" | "outline" | "secondary" | "ghost" | "destructive" | "link"
+     - size    : "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg"
+     - asChild : if true, renders children instead of a <button> (polymorphic)
+     - className : additional Tailwind classes
+     - All other native button props are forwarded
+   
+   Styling:
+     - Uses class-variance-authority (cva) for variant/size management
+     - Includes focus-visible ring, disabled state, aria-invalid, and active press effect
+   ============================================================ */
+
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { Slot } from "radix-ui"

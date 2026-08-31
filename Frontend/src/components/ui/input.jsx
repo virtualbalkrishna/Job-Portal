@@ -1,3 +1,16 @@
+/* ============================================================
+   Input Component (shadcn/ui)
+   ============================================================
+   Purpose:
+     Styled text input primitive with focus ring, disabled state,
+     and file input support.
+   
+   Props:
+     - type      : standard HTML input types (text, email, password, file, etc.)
+     - className : additional Tailwind classes
+     - All native input props are forwarded
+   ============================================================ */
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"

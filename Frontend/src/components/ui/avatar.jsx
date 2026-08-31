@@ -1,3 +1,22 @@
+/* ============================================================
+   Avatar Component (shadcn/ui) - Radix-based
+   ============================================================
+   Purpose:
+     User avatar with image, fallback initials, badge, and group.
+     Built on Radix UI's Avatar primitive for accessibility.
+   
+   Sub-components:
+     Avatar           - Root wrapper with size support (sm/default/lg)
+     AvatarImage      - <img> element with object-fit cover
+     AvatarFallback   - Initials/icon shown when image is missing/loading
+     AvatarBadge      - Small dot/icon badge (e.g. online status)
+     AvatarGroup      - Overlapping stack of avatars
+     AvatarGroupCount - "+N" overflow indicator for groups
+   
+   Props:
+     - size (on Avatar) : "sm" | "default" | "lg"
+   ============================================================ */
+
 import * as React from "react"
 import { Avatar as AvatarPrimitive } from "radix-ui"
 
@@ -47,6 +66,7 @@ function AvatarFallback({
   );
 }
 
+/* Small badge overlaid on the avatar (e.g. online dot, notification) */
 function AvatarBadge({
   className,
   ...props
@@ -65,6 +85,7 @@ function AvatarBadge({
   );
 }
 
+/* Stack of overlapping avatars (negative space-x) */
 function AvatarGroup({
   className,
   ...props
@@ -80,6 +101,7 @@ function AvatarGroup({
   );
 }
 
+/* Overflow count indicator for AvatarGroup (e.g. "+3") */
 function AvatarGroupCount({
   className,
   ...props

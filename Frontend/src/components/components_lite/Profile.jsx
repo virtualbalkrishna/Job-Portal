@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from './Navbar'
 import { Avatar, AvatarImage } from '../ui/avatar'
-import { Mail, Pen, Contact, Camera, Image as ImageIcon, UserCircle } from 'lucide-react'
+import { Mail, Pen, Contact, Camera, Image as ImageIcon, UserCircle, Eye, Download, ScanFace } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { useSelector, useDispatch } from 'react-redux'
+import WebcamCaptureModal from './WebcamCaptureModal';
 import AppliedJobTable from './AppliedJobTable'
 import EditProfileModal from './EditProfileModal';
 import axios from 'axios';
@@ -12,6 +14,8 @@ import { setUser } from '@/redux/authSlice';
 import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Dialog, DialogContent } from '../ui/dialog';
+import { downloadResume, getResumeProxyUrl } from '@/utils/downloadResume';
+import SecuritySettings from './SecuritySettings';
 
 export default function Profile() {
 
@@ -21,6 +25,30 @@ export default function Profile() {
     const profilePicRef = React.useRef(null);
     const [viewPic, setViewPic] = React.useState(false);
     const [popoverOpen, setPopoverOpen] = React.useState(false);
+    const [securityOpen, setSecurityOpen] = React.useState(false);
+    const [securityInitialTab, setSecurityInitialTab] = React.useState("password");
+
+    const faceScanRegistered = !!(user?.profile?.hasFaceScan ?? user?.profile?.faceScan);
+    const faceLockEnabled = !!user?.profile?.faceLockEnabled;
+
+    const openSecurity = (tab = "password") => {
+        setSecurityInitialTab(tab);
+        setSecurityOpen(true);
+    };
+
+    useEffect(() => {
+        const refreshUser = async () => {
+            try {
+                const res = await axios.get(`${USER_API_ENDPOINT}/me`, { withCredentials: true });
+                if (res.data?.success && res.data.user) {
+                    dispatch(setUser(res.data.user));
+                }
+            } catch {
+                // ignore — user may not be logged in
+            }
+        };
+        refreshUser();
+    }, [dispatch]);
     
     const handleProfilePicChange = async (e) => {
         const file = e.target.files?.[0];
@@ -49,20 +77,26 @@ export default function Profile() {
         ? user.profile.skills
         : [];
 
+    const [jbProfiles, setJbProfiles] = useState({ linkedin: "", github: "", portfolio: "" });
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const res = await axios.get(`${USER_API_ENDPOINT}/jobfinder/profiles`, { withCredentials: true });
+                if (res.data.success) setJbProfiles(res.data.profiles || { linkedin: "", github: "", portfolio: "" });
+            } catch (e) {
+                // ignore
+            }
+        };
+        load();
+    }, []);
+
     const isResume = !!user?.profile?.resume;
     const email = user?.email?.trim() || "";
     const gmailComposeUrl = email
         ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}`
         : "#";
 
-    const getResumeUrl = (url, fullname) => {
-        if (!url) return "#";
-        if (url.includes("cloudinary.com") && url.includes("/upload/")) {
-            const formattedName = fullname ? fullname.replace(/\s+/g, '_') + "_Resume" : "Resume";
-            return url.replace("/upload/", `/upload/fl_attachment:${formattedName}/`);
-        }
-        return url;
-    };
 
     return (
         <div>
@@ -162,16 +196,80 @@ export default function Profile() {
                     <h2 className="font-bold text-gray-900 mb-3 text-lg">Resume</h2>
                     <div>
                         {isResume ? (
-                            <a
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                href={getResumeUrl(user?.profile?.resume, user?.fullname)}
-                                className="text-blue-600 hover:underline cursor-pointer font-medium text-sm"
-                            >
-                                {user?.profile?.resumeOriginalName || "Resume"}
-                            </a>
+                            <div className="flex items-center gap-3">
+                                <span className="text-sm font-medium text-gray-700">
+                                    {user?.profile?.resumeOriginalName || "Resume"}
+                                </span>
+                                <a
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    href={getResumeProxyUrl(user?.profile?.resume, user?.profile?.resumeOriginalName || `${user?.fullname}_Resume.pdf`, "inline")}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100"
+                                >
+                                    <Eye className="h-3.5 w-3.5" />
+                                    View
+                                </a>
+                                <button
+                                    onClick={() => downloadResume(user?.profile?.resume, user?.profile?.resumeOriginalName || `${user?.fullname}_Resume.pdf`)}
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                                >
+                                    <Download className="h-3.5 w-3.5" />
+                                    Download
+                                </button>
+                            </div>
                         ) : (
                             <span className="text-gray-500 text-sm">No Resume Found</span>
+                        )}
+                    </div>
+                </div>
+
+                
+
+                {/* ── Security & Sign-in card ── */}
+                <div className="my-6 border-t border-gray-100 pt-6">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="font-bold text-gray-900 text-lg flex items-center gap-2">
+                                🔒 Security &amp; Sign-in
+                            </h2>
+                            <p className="text-xs text-gray-500 mt-1">
+                                Change your password or set up Face Lock biometric login.
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => openSecurity("password")}
+                            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition active:scale-95"
+                        >
+                            Manage Security
+                        </button>
+                    </div>
+
+                    {/* quick-status badges */}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {faceScanRegistered ? (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-semibold border border-green-100">
+                                <ScanFace className="h-3.5 w-3.5" />
+                                Face signature registered
+                            </span>
+                        ) : (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-100">
+                                <ScanFace className="h-3.5 w-3.5" />
+                                No face signature – setup for one-tap login
+                            </span>
+                        )}
+                        {faceLockEnabled && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-100">
+                                Face Lock enabled
+                            </span>
+                        )}
+                        {!faceScanRegistered && (
+                            <button
+                                type="button"
+                                onClick={() => openSecurity("facelock")}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition"
+                            >
+                                Setup Face Lock
+                            </button>
                         )}
                     </div>
                 </div>
@@ -182,6 +280,9 @@ export default function Profile() {
             </div>
             {/* Edit Profile model */}
             <EditProfileModal open={open} setOpen={setOpen} />
+
+            {/* Security & Sign-in modal */}
+            <SecuritySettings open={securityOpen} setOpen={setSecurityOpen} initialTab={securityInitialTab} />
 
             {/* View Profile Picture Modal */}
             <Dialog open={viewPic} onOpenChange={setViewPic}>

@@ -7,6 +7,8 @@ import Categories from "./Categories";
 import Latestjobs from "./Latestjobs";
 import HowItWorks from "./HowItWorks";
 import HomeCTA from "./HomeCTA";
+import HomeResumeBuilder from "./HomeResumeBuilder";
+import HomeResumeAnalysis from "./HomeResumeAnalysis";
 import Footer from "./Footer";
 import useGetAllJobs from "@/hooks/useGetAllJobs";
 import { useNavigate } from "react-router-dom";
@@ -31,6 +33,8 @@ const Home = () => {
       <Categories />
       <Latestjobs jobs={jobs} />
       <HowItWorks />
+      <HomeResumeBuilder />
+      <HomeResumeAnalysis />
       <HomeCTA />
       {loading && jobs.length === 0 && (
         <p className="max-w-7xl mx-auto text-sm text-gray-500">Loading jobs...</p>

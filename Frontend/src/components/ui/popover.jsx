@@ -1,3 +1,24 @@
+/* ============================================================
+   Popover Component (shadcn/ui) - Radix-based
+   ============================================================
+   Purpose:
+     Floating popover panel triggered by a button/click.
+     Built on Radix UI's Popover primitive for accessibility.
+   
+   Sub-components:
+     Popover           - Root provider
+     PopoverTrigger    - Element that opens the popover
+     PopoverContent    - Floating panel (portal-based, animated)
+     PopoverAnchor     - Position anchor reference
+     PopoverHeader     - Optional header area
+     PopoverTitle      - Accessible title
+     PopoverDescription - Accessible description
+   
+   Props (PopoverContent):
+     - align      : "start" | "center" | "end" (relative to trigger)
+     - sideOffset : gap in px between trigger and content
+   ============================================================ */
+
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
@@ -15,6 +36,8 @@ function PopoverTrigger({
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
+/* Floating content panel with slide/fade/zoom animations,
+   positioned via Radix's built-in collision detection */
 function PopoverContent({
   className,
   align = "center",

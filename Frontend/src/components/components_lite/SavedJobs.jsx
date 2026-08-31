@@ -8,6 +8,7 @@ import { Button } from "../ui/button";
 import { BookmarkX, Building2, MapPin, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { setUser } from "@/redux/authSlice";
+import { getCompanyMapUrl } from "@/utils/companyUtils";
 
 const SavedJobs = () => {
   const navigate = useNavigate();
@@ -120,10 +121,28 @@ const SavedJobs = () => {
                         {group.company?.name || "Company"}
                       </p>
                       {group.company?.location && (
-                        <p className="flex items-center gap-1 text-sm text-gray-600">
-                          <MapPin className="h-4 w-4" />
-                          {group.company.location}
-                        </p>
+                        (() => {
+                          const mapUrl = getCompanyMapUrl(group.company);
+                          if (mapUrl) {
+                            return (
+                              <a
+                                href={mapUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 text-sm text-gray-600 hover:text-blue-600 hover:underline transition-colors"
+                              >
+                                <MapPin className="h-4 w-4" />
+                                {group.company.location}
+                              </a>
+                            );
+                          }
+                          return (
+                            <p className="flex items-center gap-1 text-sm text-gray-600">
+                              <MapPin className="h-4 w-4" />
+                              {group.company.location}
+                            </p>
+                          );
+                        })()
                       )}
                     </div>
                   </div>

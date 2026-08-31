@@ -3,6 +3,7 @@ import authReducer from "./authSlice";
 import jobReducer from "./jobSlice";
 import companyReducer from "./companyslice";
 import applicationReducer from "./applicationSlice";
+import resumeReducer from "./resumeSlice";
 import {
   persistReducer,
   FLUSH,
@@ -26,6 +27,7 @@ const rootReducer = combineReducers({
   job: jobReducer,
   company: companyReducer,
   application: applicationReducer,
+  resume: resumeReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

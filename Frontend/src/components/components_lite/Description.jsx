@@ -7,8 +7,11 @@ import { JOB_API_ENDPOINT, APPLICATION_API_ENDPOINT } from "@/utils/data";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setSingleJob } from "@/redux/jobSlice";
+import { setUser } from "@/redux/authSlice";
+import TokenAlertModal from "./TokenAlertModal";
 import { toast } from "sonner";
 import { formatSalary } from "@/utils/salary";
+import { getCompanyMapUrl, getCompanyEmbedMapUrl } from "@/utils/companyUtils";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import {
@@ -54,53 +57,117 @@ const DetailItem = ({ icon: Icon, label, value, valueClass = "text-gray-800" }) 
   </div>
 );
 
+/**
+ * Description Component
+ * 
+ * What it does: Renders the detailed view of a specific job posting, including company info, requirements, and an "Apply" button.
+ * Why it exists: Serves as the main detail page for candidates evaluating a job opportunity.
+ */
 const Description = () => {
+  // Extract the job ID from the URL parameter (e.g., /description/64abc123)
   const params = useParams();
   const jobId = params.id;
   const navigate = useNavigate();
 
+  // Access global state from Redux store for the current job and authenticated user
   const { singleJob } = useSelector((store) => store.job);
   const dispatch = useDispatch();
+  
+  // Local UI states to manage loading screens and button activity
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
+  const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
+  
   const { user } = useSelector((store) => store.auth);
 
+  // Safely extract nested company and recruiter data from the job object
   const company = singleJob?.company;
   const recruiter = singleJob?.created_by;
+  
+  // Format requirements into an array whether it arrives as a string or array
   const requirements = Array.isArray(singleJob?.requirements)
     ? singleJob.requirements
     : singleJob?.requirements
     ? String(singleJob.requirements).split(",")
     : [];
 
+  // Determine if the currently logged-in user has already applied for this specific job
+  // Logic: 
+  // 1. Ensure user is logged in (!!user).
+  // 2. Iterate through job.applications.
+  // 3. Match application.applicant ID against user._id safely.
   const isInitiallyApplied =
-    singleJob?.applications?.some(
+    !!user &&
+    (singleJob?.applications?.some(
       (application) =>
-        String(application.applicant) === String(user?._id) ||
-        String(application.applicant?._id) === String(user?._id)
-    ) || false;
+        (application.applicant && String(application.applicant) === String(user._id)) ||
+        (application.applicant?._id && String(application.applicant._id) === String(user._id))
+    ) || false);
 
+  // State to track if the apply button should say "Apply Now" or "Already Applied"
   const [isApplied, setIsApplied] = useState(isInitiallyApplied);
 
-  const applyJobHandler = async () => {
+  /**
+   * applyJobHandler
+   * 
+   * What it does: Sends an API request to the backend to apply for the current job.
+   * Return value: None (async UI update).
+   * Flow: Checks auth, prevents recruiters from applying, calls API, updates local and Redux state on success.
+   */
+  const applyJobHandler = () => {
+    // Prevent unauthenticated users from applying
     if (!user) {
       toast.error("Please login as a student to apply");
       navigate("/login");
       return;
     }
+    // Prevent users with 'recruiter' roles from applying to jobs
     if (user?.role?.toLowerCase() === "recruiter") {
       toast.error("Recruiters cannot apply for jobs");
       return;
     }
 
+    if (user?.role?.toLowerCase() === "student") {
+      const hasResume = !!(user?.profile?.resume || user?.profile?.resumeOriginalName);
+      const hasSkills = !!(user?.profile?.skills && user.profile.skills.length > 0 && user.profile.skills.some(s => s && s.trim().length > 0));
+      
+      if (!hasResume || !hasSkills) {
+        let msg = "Please complete your profile before applying. ";
+        if (!hasResume && !hasSkills) {
+          msg += "You must upload a resume and add skills to your profile.";
+        } else if (!hasResume) {
+          msg += "You must upload a resume to your profile.";
+        } else {
+          msg += "You must add at least one skill to your profile.";
+        }
+        toast.error(msg);
+        setTimeout(() => {
+          navigate("/profile");
+        }, 2000);
+        return;
+      }
+    }
+
+    setIsTokenModalOpen(true);
+  };
+
+  const confirmApplyJob = async () => {
+    setIsTokenModalOpen(false);
     try {
-      setApplying(true);
+      setApplying(true); // Disable button and show spinner
+      
+      // API call to backend route to create an application document
       const res = await axios.get(
         `${APPLICATION_API_ENDPOINT}/apply/${jobId}`,
         { withCredentials: true }
       );
+      
+      // On success, instantly update UI and Redux to reflect the applied status without needing a page refresh
       if (res.data.success) {
         setIsApplied(true);
+        if (res.data.user) {
+          dispatch(setUser(res.data.user));
+        }
         dispatch(
           setSingleJob({
             ...singleJob,
@@ -119,31 +186,43 @@ const Description = () => {
     }
   };
 
+  /**
+   * useEffect hook to fetch job data on component mount
+   * 
+   * Why it exists: We need to pull the latest job details from the server whenever the user lands on this page or the job ID changes.
+   */
   useEffect(() => {
     const fetchSingleJobs = async () => {
       setLoading(true);
       try {
+        // Fetch detailed job document from backend
         const res = await axios.get(`${JOB_API_ENDPOINT}/get/${jobId}`, {
           withCredentials: true,
         });
+        
         if (res.data.success) {
+          // Update Redux state with fetched job
           dispatch(setSingleJob(res.data.job));
+          
+          // Re-evaluate application status for the logged-in user against fresh data
           setIsApplied(
-            res.data.job.applications?.some(
+            !!user &&
+            (res.data.job.applications?.some(
               (application) =>
-                String(application.applicant) === String(user?._id) ||
-                String(application.applicant?._id) === String(user?._id)
-            ) || false
+                (application.applicant && String(application.applicant) === String(user._id)) ||
+                (application.applicant?._id && String(application.applicant._id) === String(user._id))
+            ) || false)
           );
         }
       } catch (error) {
         toast.error("Failed to load job details");
-        navigate("/jobs");
+        navigate("/jobs"); // Redirect if job doesn't exist
       } finally {
-        setLoading(false);
+        setLoading(false); // Remove loading spinner
       }
     };
 
+    // Only run fetch if we have a valid jobId in the URL
     if (jobId) fetchSingleJobs();
   }, [jobId, dispatch, navigate, user?._id]);
 
@@ -226,10 +305,28 @@ const Description = () => {
                   </h1>
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-blue-100">
                     {company?.location && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-4 w-4" />
-                        {company.location}
-                      </span>
+                      (() => {
+                        const mapUrl = getCompanyMapUrl(company);
+                        if (mapUrl) {
+                          return (
+                            <a
+                              href={mapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 hover:underline underline-offset-2"
+                            >
+                              <MapPin className="h-4 w-4" />
+                              {company.location}
+                            </a>
+                          );
+                        }
+                        return (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-4 w-4" />
+                            {company.location}
+                          </span>
+                        );
+                      })()
                     )}
                     {company?.website && (
                       <a
@@ -377,10 +474,28 @@ const Description = () => {
                           </p>
                           <div className="flex flex-wrap gap-2">
                             {company.location && (
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-sm font-medium text-blue-800">
-                                <MapPin className="h-4 w-4 text-blue-600" />
-                                {company.location}
-                              </span>
+                              (() => {
+                                const mapUrl = getCompanyMapUrl(company);
+                                if (mapUrl) {
+                                  return (
+                                    <a
+                                      href={mapUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-sm font-medium text-blue-800 hover:bg-blue-100 transition-colors"
+                                    >
+                                      <MapPin className="h-4 w-4 text-blue-600" />
+                                      {company.location}
+                                    </a>
+                                  );
+                                }
+                                return (
+                                  <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-sm font-medium text-blue-800">
+                                    <MapPin className="h-4 w-4 text-blue-600" />
+                                    {company.location}
+                                  </span>
+                                );
+                              })()
                             )}
                             {company.website && (
                               <a
@@ -409,6 +524,33 @@ const Description = () => {
                           )}
                         </div>
                       </div>
+
+                      {/* Embedded Map Section */}
+                      {(() => {
+                        const embedMapUrl = getCompanyEmbedMapUrl(company);
+                        if (!embedMapUrl) return null;
+                        return (
+                          <div className="mt-6 border-t border-blue-100 pt-6">
+                            <h4 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-1.5">
+                              <MapPin className="h-4 w-4 text-indigo-600" />
+                              Company Location Map
+                            </h4>
+                            <div className="overflow-hidden rounded-2xl border border-gray-200 shadow-inner bg-slate-50">
+                              <iframe
+                                title="Company Location Map"
+                                src={embedMapUrl}
+                                width="100%"
+                                height="320"
+                                style={{ border: 0 }}
+                                allowFullScreen=""
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                                className="w-full"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </>
                 )}
@@ -518,6 +660,14 @@ const Description = () => {
         </div>
       </div>
 
+      <TokenAlertModal
+        isOpen={isTokenModalOpen}
+        onClose={() => setIsTokenModalOpen(false)}
+        onConfirm={confirmApplyJob}
+        cost={5}
+        actionName="Job Application"
+        user={user}
+      />
       <Footer />
     </div>
   );

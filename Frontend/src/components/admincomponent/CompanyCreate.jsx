@@ -6,15 +6,36 @@ import { Button } from "../ui/button";
 import { useNavigate } from "react-router-dom";
 import { COMPANY_API_ENDPOINT } from "@/utils/data";
 import { toast } from "sonner";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setSingleCompany } from "@/redux/companyslice";
+import { setUser } from "@/redux/authSlice";
+import TokenAlertModal from "../components_lite/TokenAlertModal";
 import axios from "axios";
 
+/**
+ * CompanyCreate Component
+ */
 const CompanyCreate = () => {
   const navigate = useNavigate();
-  const [companyName, setCompanyName] = useState();
   const dispatch = useDispatch();
+  const { user } = useSelector((store) => store.auth);
+  
+  // State to hold the new company's name entered by the user
+  const [companyName, setCompanyName] = useState("");
+  const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleContinue = () => {
+    if (!companyName.trim()) {
+      toast.error("Company name is required");
+      return;
+    }
+    setIsTokenModalOpen(true);
+  };
+
   const registerNewCompany = async () => {
+    setIsTokenModalOpen(false);
+    setLoading(true);
     try {
       const res = await axios.post(
         `${COMPANY_API_ENDPOINT}/register`,
@@ -26,14 +47,25 @@ const CompanyCreate = () => {
           withCredentials: true,
         }
       );
+      
       if (res?.data?.success) {
+        // Update user state with new token balance
+        if (res.data.user) {
+          dispatch(setUser(res.data.user));
+        }
+        // Dispatch action to save the new company data in global state
         dispatch(setSingleCompany(res.data.company));
         toast.success(res.data.message);
+        
+        // Extract the newly generated MongoDB _id for the company and navigate to its setup page
         const companyId = res?.data?.company?._id;
         navigate(`/admin/companies/${companyId}`);
       }
     } catch (error) {
       console.log(error);
+      toast.error(error.response?.data?.message || "Failed to register company");
+    } finally {
+      setLoading(false);
     }
   };
   return (

@@ -1,3 +1,27 @@
+/* ============================================================
+   Carousel Component (shadcn/ui) - Embla-based
+   ============================================================
+   Purpose:
+     Image/content carousel/slider with previous/next navigation.
+     Built on the embla-carousel-react library.
+   
+   Architecture:
+     - Carousel (root) : creates a Context with embla API,
+       tracks scrollability, handles keyboard arrows
+     - CarouselContent : scrollable viewport wrapper
+     - CarouselItem    : individual slide (full-width by default)
+     - CarouselPrevious / CarouselNext : navigation buttons
+   
+   Props (Carousel):
+     - orientation : "horizontal" | "vertical"
+     - opts        : embla-carousel options object
+     - setApi      : callback receiving the embla API for external control
+     - plugins     : embla plugins array
+   
+   Hook:
+     - useCarousel() : retrieve context from within a Carousel child
+   ============================================================ */
+
 import * as React from "react"
 import useEmblaCarousel from "embla-carousel-react";
 
@@ -7,6 +31,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 const CarouselContext = React.createContext(null)
 
+/* Hook to access carousel context from child components */
 export function useCarousel() {
   const context = React.useContext(CarouselContext)
 
@@ -17,6 +42,8 @@ export function useCarousel() {
   return context
 }
 
+/* Root component: initializes Embla, tracks prev/next availability,
+   and provides context to children */
 export function Carousel({
   orientation = "horizontal",
   opts,
@@ -57,11 +84,13 @@ export function Carousel({
     }
   }, [scrollPrev, scrollNext])
 
+  /* Expose API externally via setApi prop */
   React.useEffect(() => {
     if (!api || !setApi) return
     setApi(api)
   }, [api, setApi])
 
+  /* Subscribe to embla reInit/select events to update nav state */
   React.useEffect(() => {
     if (!api) return
     onSelect(api)
@@ -99,6 +128,7 @@ export function Carousel({
   );
 }
 
+/* Scrollable viewport that clips overflow */
 export function CarouselContent({
   className,
   ...props
@@ -121,6 +151,7 @@ export function CarouselContent({
   );
 }
 
+/* Individual slide (full basis, shrinks/grows evenly) */
 export function CarouselItem({
   className,
   ...props
@@ -141,6 +172,7 @@ export function CarouselItem({
   );
 }
 
+/* Left/up navigation button (disabled at the start) */
 export function CarouselPrevious({
   className,
   variant = "outline",
@@ -166,6 +198,7 @@ export function CarouselPrevious({
   );
 }
 
+/* Right/down navigation button (disabled at the end) */
 export function CarouselNext({
   className,
   variant = "outline",
@@ -190,5 +223,3 @@ export function CarouselNext({
     </Button>
   );
 }
-
-

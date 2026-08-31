@@ -15,15 +15,33 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import CompanyDetailModal from "./CompanyDetailModal";
 
+/**
+ * CompaniesTable Component
+ *
+ * What it does: Renders a filterable data table of all companies registered by the recruiter.
+ * Provides navigation to edit a company's profile, and a modal to view company details.
+ * Why it exists: Gives recruiters a central UI to review and manage their companies.
+ */
 const CompaniesTable = () => {
+  // Pull the full company list and the current search filter text from Redux
   const { companies, searchCompanyByText } = useSelector(
     (store) => store.company
   );
   const navigate = useNavigate();
+
+  // Local state: the currently visible (filtered) list of companies
   const [filterCompany, setFilterCompany] = useState(companies);
+
+  // Local state for the company detail modal
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  /**
+   * useEffect to filter the company list whenever the search text changes.
+   *
+   * Logic: If no search text is provided, all companies are shown.
+   * Otherwise, filter by matching the company name against the search text (case-insensitive).
+   */
   useEffect(() => {
     const filteredCompany =
       companies.length >= 0 &&
@@ -38,7 +56,10 @@ const CompaniesTable = () => {
     setFilterCompany(filteredCompany);
   }, [companies, searchCompanyByText]);
 
+  // Debug log to verify company data in development
   console.log("COMPANIES", companies);
+
+  // Guard clause: wait for companies to load before rendering
   if (!companies) {
     return <div>Loading...</div>;
   }
@@ -58,12 +79,15 @@ const CompaniesTable = () => {
         </TableHeader>
 
         <TableBody>
+          {/* Show empty state message if no companies match the filter */}
           {filterCompany.length === 0 ? (
             <span>No Companies Added</span>
           ) : (
             filterCompany?.map((company, index) => (
               <TableRow key={company._id || company.id}>
                 <TableCell className="text-gray-600 font-medium">{index + 1}</TableCell>
+
+                {/* Clickable avatar/logo to open the company detail modal */}
                 <TableCell>
                   <Avatar
                     className="cursor-pointer hover:ring-2 hover:ring-blue-600 transition-all"
@@ -78,8 +102,13 @@ const CompaniesTable = () => {
                     />
                   </Avatar>
                 </TableCell>
+
                 <TableCell>{company.name}</TableCell>
+
+                {/* Format ISO date string to show only the date part (YYYY-MM-DD) */}
                 <TableCell>{company.createdAt.split("T")[0]}</TableCell>
+
+                {/* Action popover menu with an Edit option */}
                 <TableCell className="text-right cursor-pointer">
                   <Popover>
                     <PopoverTrigger>
@@ -101,10 +130,12 @@ const CompaniesTable = () => {
           )}
         </TableBody>
       </Table>
-      <CompanyDetailModal 
-        open={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
-        company={selectedCompany} 
+
+      {/* Modal that shows full company details when a logo is clicked */}
+      <CompanyDetailModal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        company={selectedCompany}
       />
     </div>
   );

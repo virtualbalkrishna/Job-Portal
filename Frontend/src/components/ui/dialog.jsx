@@ -1,3 +1,27 @@
+/* ============================================================
+   Dialog Component (shadcn/ui) - Radix-based
+   ============================================================
+   Purpose:
+     Modal dialog with overlay, header, footer, title,
+     description, and close button. Fully accessible via Radix.
+   
+   Sub-components:
+     Dialog        - Root provider
+     DialogTrigger - Button that opens the dialog
+     DialogPortal  - Teleports content to document body
+     DialogOverlay - Semi-transparent backdrop
+     DialogContent - Main dialog panel (centered, animated)
+     DialogHeader  - Title area
+     DialogFooter  - Bottom action bar with optional close button
+     DialogTitle   - Accessible title
+     DialogDescription - Accessible description
+     DialogClose   - Explicit close trigger
+   
+   Props:
+     - showCloseButton : boolean to show/hide the X icon in content/footer
+     - All Radix dialog props are forwarded
+   ============================================================ */
+
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
@@ -29,6 +53,7 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+/* Backdrop overlay with blur effect and open/close animations */
 function DialogOverlay({
   className,
   ...props
@@ -44,6 +69,7 @@ function DialogOverlay({
   );
 }
 
+/* Centered dialog panel with zoom animation and optional close X */
 function DialogContent({
   className,
   children,
@@ -86,6 +112,7 @@ function DialogHeader({
   );
 }
 
+/* Footer with optional close button (useful for confirmation dialogs) */
 function DialogFooter({
   className,
   showCloseButton = false,

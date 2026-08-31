@@ -1,3 +1,24 @@
+/* ============================================================
+   Table Component (custom)
+   ============================================================
+   Purpose:
+     Accessible table primitive with styled sub-components.
+     Uses semantic HTML (<table>, <thead>, <tbody>, etc.)
+     with clean Tailwind styling.
+   
+   Sub-components:
+     Table        - Scrollable wrapper with <table> element
+     TableHeader  - <thead> with bottom border on rows
+     TableBody    - <tbody> (last row has no border)
+     TableRow     - <tr> with hover highlight and bottom border
+     TableHead    - <th> with muted text, left-aligned
+     TableCell    - <td> with padding and vertical alignment
+     TableCaption - <caption> with muted styling
+   
+   Props:
+     - className : additional Tailwind classes on each element
+   ============================================================ */
+
 import React from "react";
 import { cn } from "@/lib/utils";
 

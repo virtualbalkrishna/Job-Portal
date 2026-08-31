@@ -1,3 +1,16 @@
+/* ============================================================
+   Label Component (shadcn/ui)
+   ============================================================
+   Purpose:
+     Accessible form label built on Radix UI's Label primitive.
+     Handles disabled state via CSS (group-data-[disabled=true])
+     and peer-disabled styling when used alongside inputs.
+   
+   Props:
+     - className : additional Tailwind classes
+     - All native <label> props are forwarded
+   ============================================================ */
+
 import * as React from "react"
 import { Label as LabelPrimitive } from "radix-ui"
 

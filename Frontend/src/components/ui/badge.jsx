@@ -1,3 +1,16 @@
+/* ============================================================
+   Badge Component (shadcn/ui)
+   ============================================================
+   Purpose:
+     Small label/tag primitive with multiple color variants.
+     Commonly used for status indicators, skill tags, etc.
+   
+   Props:
+     - variant : "default" | "secondary" | "destructive" | "outline" | "ghost" | "link"
+     - asChild : if true, renders children instead of a <span>
+     - className : additional Tailwind classes
+   ============================================================ */
+
 import * as React from "react"
 import { cva } from "class-variance-authority";
 import { Slot } from "radix-ui"

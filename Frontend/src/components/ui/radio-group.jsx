@@ -1,3 +1,23 @@
+/* ============================================================
+   RadioGroup Component (shadcn/ui) - Radix-based
+   ============================================================
+   Purpose:
+     Accessible radio button group for selecting one option
+     from a set. Built on Radix UI's RadioGroup primitive.
+   
+   Sub-components:
+     RadioGroup     - Root container (grid layout)
+     RadioGroupItem - Individual radio option with indicator dot
+   
+   Props:
+     - RadioGroup accepts all Radix RadioGroup.Root props (value, onValueChange, etc.)
+     - RadioGroupItem accepts all Radix RadioGroup.Item props
+   
+   Styling:
+     - Circular border ring, checked state fills with primary color
+     - Focus ring, disabled opacity, aria-invalid support
+   ============================================================ */
+
 import * as React from "react"
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 

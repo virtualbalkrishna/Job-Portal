@@ -1,5 +1,5 @@
 import React from "react";
-import { downloadResume } from "@/utils/downloadResume";
+import { downloadResume, getResumeProxyUrl } from "@/utils/downloadResume";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,12 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
+  Sparkles,
+  TrendingUp,
+  Award,
+  BookOpen,
+  CheckCheck,
+  AlertTriangle,
 } from "lucide-react";
 
 const getInitials = (name) => {
@@ -30,6 +36,28 @@ const getInitials = (name) => {
     .join("")
     .toUpperCase();
 };
+
+const MatchBar = ({ label, value, icon }) => (
+  <div style={{ marginBottom: 8 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
+      <span style={{ fontSize: "0.75rem", color: "#6b7280", display: "flex", alignItems: "center", gap: 4 }}>
+        {icon} {label}
+      </span>
+      <span style={{ fontSize: "0.75rem", fontWeight: 700, color: value >= 75 ? "#15803d" : value >= 50 ? "#a16207" : "#dc2626" }}>
+        {value}%
+      </span>
+    </div>
+    <div style={{ height: 6, background: "#f3f4f6", borderRadius: 999, overflow: "hidden" }}>
+      <div style={{
+        height: "100%",
+        width: `${value}%`,
+        borderRadius: 999,
+        background: value >= 75 ? "#22c55e" : value >= 50 ? "#eab308" : "#ef4444",
+        transition: "width 0.4s ease",
+      }} />
+    </div>
+  </div>
+);
 
 const StatusBadge = ({ status }) => {
   if (status === "accepted")
@@ -54,7 +82,13 @@ const StatusBadge = ({ status }) => {
   );
 };
 
-const ApplicantDetailModal = ({ open, onClose, applicant, status }) => {
+/**
+ * ApplicantDetailModal Component
+ * 
+ * What it does: Displays a detailed modal view of a specific applicant for a job.
+ * Allows recruiters to view applicant details like bio, contact info, skills, and resume.
+ */
+const ApplicantDetailModal = ({ open, onClose, applicant, status, analysis, resumeAnalysis }) => {
   if (!applicant) return null;
 
   const profile = applicant?.profile || {};
@@ -337,6 +371,242 @@ const ApplicantDetailModal = ({ open, onClose, applicant, status }) => {
             {/* Status */}
             <StatusBadge status={status} />
 
+            {/* ── AI Analysis Section (prominent, near top banner) ───── */}
+            {analysis && (
+              <>
+                <hr className="applicant-modal-divider" />
+                <p className="applicant-modal-section-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <Sparkles size={14} /> AI Analysis
+                </p>
+
+                {/* Overall Match Score + Recommendation side by side */}
+                <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 12 }}>
+                  {/* Circular match score */}
+                  <div style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minWidth: 64,
+                    width: 64,
+                    height: 64,
+                    borderRadius: "50%",
+                    background: analysis.matchScore >= 75 ? "#dcfce7" : analysis.matchScore >= 50 ? "#fef9c3" : "#fee2e2",
+                    color: analysis.matchScore >= 75 ? "#15803d" : analysis.matchScore >= 50 ? "#a16207" : "#dc2626",
+                    fontSize: "1.3rem",
+                    fontWeight: 800,
+                  }}>
+                    {analysis.matchScore}%
+                  </div>
+
+                  {/* Recommendation + reason */}
+                  <div style={{ flex: 1 }}>
+                    {analysis.recommendation === "select" && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#dcfce7", color: "#15803d", borderRadius: 999, padding: "3px 12px", fontSize: "0.75rem", fontWeight: 700, marginBottom: 4 }}>
+                        <CheckCircle2 size={13} /> RECOMMEND SELECT
+                      </span>
+                    )}
+                    {analysis.recommendation === "review" && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#fef9c3", color: "#a16207", borderRadius: 999, padding: "3px 12px", fontSize: "0.75rem", fontWeight: 700, marginBottom: 4 }}>
+                        <Clock size={13} /> RECOMMEND REVIEW
+                      </span>
+                    )}
+                    {analysis.recommendation === "reject" && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#fee2e2", color: "#dc2626", borderRadius: 999, padding: "3px 12px", fontSize: "0.75rem", fontWeight: 700, marginBottom: 4 }}>
+                        <XCircle size={13} /> RECOMMEND REJECT
+                      </span>
+                    )}
+                    {analysis.recommendationReason && (
+                      <p style={{ fontSize: "0.72rem", color: "#6b7280", fontStyle: "italic", margin: 0, lineHeight: 1.3 }}>
+                        {analysis.recommendationReason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Match Breakdown Bars */}
+                <div style={{ marginBottom: 12 }}>
+                  <MatchBar label="Skills Match" value={analysis.skillMatch} icon={<TrendingUp size={13} />} />
+                  <MatchBar label="Experience Match" value={analysis.experienceMatch} icon={<Award size={13} />} />
+                  <MatchBar label="Education Match" value={analysis.educationMatch} icon={<BookOpen size={13} />} />
+                </div>
+
+                {/* Matched Skills */}
+                {analysis.matchedSkills?.length > 0 && (
+                  <>
+                    <p className="applicant-modal-section-title" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <CheckCheck size={13} style={{ color: "#15803d" }} /> Matched Skills ({analysis.matchedSkills.length})
+                    </p>
+                    <div className="applicant-modal-skills" style={{ marginBottom: 10 }}>
+                      {analysis.matchedSkills.map((skill, i) => (
+                        <span key={i} style={{ background: "#dcfce7", color: "#15803d", borderRadius: 999, fontSize: "0.7rem", fontWeight: 600, padding: "2px 10px" }}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Missing Skills */}
+                {analysis.missingSkills?.length > 0 && (
+                  <>
+                    <p className="applicant-modal-section-title" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <AlertTriangle size={13} style={{ color: "#dc2626" }} /> Missing Skills ({analysis.missingSkills.length})
+                    </p>
+                    <div className="applicant-modal-skills" style={{ marginBottom: 10 }}>
+                      {analysis.missingSkills.map((skill, i) => (
+                        <span key={i} style={{ background: "#fee2e2", color: "#dc2626", borderRadius: 999, fontSize: "0.7rem", fontWeight: 600, padding: "2px 10px" }}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                <hr className="applicant-modal-divider" />
+              </>
+            )}
+
+            {/* ── Resume ATS Analysis Section ──────────────────── */}
+            {resumeAnalysis && (
+              <>
+                <hr className="applicant-modal-divider" />
+                <p className="applicant-modal-section-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <FileText size={14} /> Resume ATS Analysis
+                </p>
+
+                {/* ATS Score + Breakdown */}
+                <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 12 }}>
+                  <div style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minWidth: 56,
+                    width: 56,
+                    height: 56,
+                    borderRadius: "50%",
+                    background: resumeAnalysis.atsScore >= 80 ? "#dcfce7" : resumeAnalysis.atsScore >= 60 ? "#fef9c3" : "#fee2e2",
+                    color: resumeAnalysis.atsScore >= 80 ? "#15803d" : resumeAnalysis.atsScore >= 60 ? "#a16207" : "#dc2626",
+                    fontSize: "1.1rem",
+                    fontWeight: 800,
+                  }}>
+                    {resumeAnalysis.atsScore}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#374151", marginBottom: 4 }}>ATS Score Breakdown</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "2px 12px" }}>
+                      {[
+                        { label: "Formatting", value: resumeAnalysis.atsBreakdown?.formatting },
+                        { label: "Keywords", value: resumeAnalysis.atsBreakdown?.keywordOptimization },
+                        { label: "Skills", value: resumeAnalysis.atsBreakdown?.skills },
+                        { label: "Experience", value: resumeAnalysis.atsBreakdown?.experience },
+                        { label: "Education", value: resumeAnalysis.atsBreakdown?.education },
+                        { label: "Projects", value: resumeAnalysis.atsBreakdown?.projects },
+                      ].map((item) => (
+                        <div key={item.label} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "0.65rem" }}>
+                          <span style={{ color: "#9ca3af", minWidth: 60 }}>{item.label}</span>
+                          <div style={{ flex: 1, height: 4, background: "#f3f4f6", borderRadius: 4, overflow: "hidden" }}>
+                            <div style={{ width: `${item.value || 0}%`, height: "100%", borderRadius: 4, background: "#6366f1" }} />
+                          </div>
+                          <span style={{ fontWeight: 600, color: "#374151", minWidth: 20, textAlign: "right" }}>{item.value || 0}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Strengths & Weaknesses */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
+                  {resumeAnalysis.strengths?.length > 0 && (
+                    <div style={{ background: "#f0fdf4", borderRadius: 8, padding: 8, border: "1px solid #bbf7d0" }}>
+                      <p style={{ fontSize: "0.65rem", fontWeight: 700, textTransform: "uppercase", color: "#15803d", marginBottom: 4 }}>Strengths</p>
+                      <ul style={{ margin: 0, paddingLeft: 14, fontSize: "0.68rem", color: "#166534" }}>
+                        {resumeAnalysis.strengths.slice(0, 3).map((s, i) => (
+                          <li key={i}>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {resumeAnalysis.weaknesses?.length > 0 && (
+                    <div style={{ background: "#fef2f2", borderRadius: 8, padding: 8, border: "1px solid #fecaca" }}>
+                      <p style={{ fontSize: "0.65rem", fontWeight: 700, textTransform: "uppercase", color: "#dc2626", marginBottom: 4 }}>Weaknesses</p>
+                      <ul style={{ margin: 0, paddingLeft: 14, fontSize: "0.68rem", color: "#991b1b" }}>
+                        {resumeAnalysis.weaknesses.slice(0, 3).map((w, i) => (
+                          <li key={i}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {/* Skills by category */}
+                {(() => {
+                  const skillCategories = [
+                    { label: "Languages", data: resumeAnalysis.skills?.programmingLanguages, color: "#4f46e5", bg: "#eef2ff" },
+                    { label: "Frameworks", data: resumeAnalysis.skills?.frameworks, color: "#7c3aed", bg: "#f5f3ff" },
+                    { label: "Databases", data: resumeAnalysis.skills?.databases, color: "#059669", bg: "#ecfdf5" },
+                    { label: "Tools", data: resumeAnalysis.skills?.tools, color: "#d97706", bg: "#fffbeb" },
+                    { label: "Cloud", data: resumeAnalysis.skills?.cloud, color: "#e11d48", bg: "#fff1f2" },
+                  ].filter(c => c.data?.length > 0);
+                  if (skillCategories.length === 0) return null;
+                  return (
+                    <>
+                      <p className="applicant-modal-section-title" style={{ marginTop: 0 }}>Skills</p>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 10 }}>
+                        {skillCategories.map((cat) => (
+                          <div key={cat.label}>
+                            <p style={{ fontSize: "0.6rem", fontWeight: 700, textTransform: "uppercase", color: "#9ca3af", marginBottom: 3 }}>{cat.label}</p>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                              {cat.data.map((skill, i) => (
+                                <span key={i} style={{ background: cat.bg, color: cat.color, borderRadius: 4, fontSize: "0.65rem", fontWeight: 600, padding: "1px 8px" }}>
+                                  {skill}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  );
+                })()}
+
+                {/* Missing Skills */}
+                {resumeAnalysis.missingSkills?.length > 0 && (
+                  <>
+                    <p className="applicant-modal-section-title" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <AlertTriangle size={13} style={{ color: "#dc2626" }} /> Missing Skills
+                    </p>
+                    <div className="applicant-modal-skills" style={{ marginBottom: 8 }}>
+                      {resumeAnalysis.missingSkills.slice(0, 8).map((skill, i) => (
+                        <span key={i} style={{ background: "#fee2e2", color: "#dc2626", borderRadius: 999, fontSize: "0.65rem", fontWeight: 600, padding: "1px 8px" }}>
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {/* Recommendations */}
+                {resumeAnalysis.recommendations?.length > 0 && (
+                  <div style={{ background: "#fffbeb", borderRadius: 8, padding: 8, border: "1px solid #fde68a", marginBottom: 4 }}>
+                    <p style={{ fontSize: "0.65rem", fontWeight: 700, textTransform: "uppercase", color: "#b45309", marginBottom: 4 }}>Improvement Suggestions</p>
+                    <ol style={{ margin: 0, paddingLeft: 16, fontSize: "0.68rem", color: "#92400e" }}>
+                      {resumeAnalysis.recommendations.slice(0, 4).map((rec, i) => (
+                        <li key={i} style={{ marginBottom: 2 }}>{rec}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                {resumeAnalysis.careerLevel && (
+                  <p style={{ fontSize: "0.65rem", color: "#9ca3af", marginTop: 4 }}>
+                    Career Level: <strong>{resumeAnalysis.careerLevel}</strong> · Experience: <strong>{resumeAnalysis.experience?.years || "N/A"} yrs</strong>
+                  </p>
+                )}
+
+                <hr className="applicant-modal-divider" />
+              </>
+            )}
+
             {/* Bio */}
             {profile?.bio && (
               <p className="applicant-modal-bio">{profile.bio}</p>
@@ -378,7 +648,7 @@ const ApplicantDetailModal = ({ open, onClose, applicant, status }) => {
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                   {/* View — opens PDF in a new tab */}
                   <a
-                    href={profile.resume}
+                    href={getResumeProxyUrl(profile.resume, resumeOriginalName || `${applicant?.fullname}_Resume.pdf`, "inline")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="applicant-modal-resume-link"

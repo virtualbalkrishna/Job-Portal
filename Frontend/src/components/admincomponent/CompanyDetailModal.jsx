@@ -1,6 +1,37 @@
+/* ============================================================
+   CompanyDetailModal Component
+   ============================================================
+   Purpose:
+     A polished modal dialog that displays detailed company
+     information including name, logo, location (with Google Maps
+     link), description, website, and registration date.
+   
+   Props:
+     - open    : boolean - controls visibility
+     - onClose : function - called when overlay or close button is clicked
+     - company : object with shape:
+         { name, logo, location, mapUrl, description,
+           website, createdAt }
+   
+   Key features:
+     - Animated overlay (fadeIn) + card (slideUp)
+     - Blue gradient banner with decorative dot pattern
+     - Avatar with logo image or fallback initials
+     - Location rendered as a clickable Google Maps link
+       (uses getCompanyMapUrl utility)
+     - Clean info rows for website and registration date
+   
+   Styling:
+     - Uses embedded <style> tag with scoped CSS classes
+     - Clicking the overlay closes the modal
+     - Clicking inside the card is stopped via e.stopPropagation()
+   ============================================================ */
+
 import React from "react";
 import { MapPin, Globe, FileText } from "lucide-react";
+import { getCompanyMapUrl } from "@/utils/companyUtils";
 
+/* getInitials: extracts up to 2 uppercase initials from a name */
 const getInitials = (name) => {
   if (!name) return "?";
   return name
@@ -17,8 +48,8 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
 
   return (
     <>
+      {/* Scoped CSS styles for the modal */}
       <style>{`
-        /* ── Modal overlay ──────────────────────────────── */
         .company-modal-overlay {
           position: fixed;
           inset: 0;
@@ -35,7 +66,6 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           to   { opacity: 1; }
         }
 
-        /* ── Modal card ─────────────────────────────────── */
         .company-modal-card {
           position: relative;
           width: 100%;
@@ -52,7 +82,7 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           to   { transform: translateY(0)    scale(1);    opacity: 1; }
         }
 
-        /* ── Banner gradient ────────────────────────────── */
+        /* Blue gradient banner at the top */
         .company-modal-banner {
           height: 90px;
           background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #1e40af 100%);
@@ -65,7 +95,6 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.06'%3E%3Ccircle cx='30' cy='30' r='28'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
         }
 
-        /* ── Close button ───────────────────────────────── */
         .company-modal-close {
           position: absolute;
           top: 10px;
@@ -86,7 +115,7 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
         }
         .company-modal-close:hover { background: rgba(255,255,255,0.4); }
 
-        /* ── Avatar ring ────────────────────────────────── */
+        /* Avatar circle overlapping the banner and body */
         .company-modal-avatar-wrap {
           position: absolute;
           bottom: -36px;
@@ -117,12 +146,10 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           background: #dbeafe;
         }
 
-        /* ── Body ───────────────────────────────────────── */
         .company-modal-body {
           padding: 52px 28px 28px 28px;
         }
 
-        /* Name + location */
         .company-modal-name {
           font-size: 1.2rem;
           font-weight: 700;
@@ -138,7 +165,6 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           gap: 4px;
         }
 
-        /* Description */
         .company-modal-description {
           font-size: 0.83rem;
           color: #4b5563;
@@ -149,14 +175,12 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           padding-left: 10px;
         }
 
-        /* Divider */
         .company-modal-divider {
           border: none;
           border-top: 1px solid #f1f1f1;
           margin: 14px 0;
         }
 
-        /* Info rows */
         .company-modal-info-row {
           display: flex;
           align-items: center;
@@ -177,7 +201,6 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
           text-decoration: underline;
         }
 
-        /* Section headings */
         .company-modal-section-title {
           font-size: 0.8rem;
           font-weight: 700;
@@ -188,21 +211,20 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
         }
       `}</style>
 
-      {/* Overlay */}
+      {/* Overlay backdrop (click to close) */}
       <div className="company-modal-overlay" onClick={onClose}>
         {/* Card — stop propagation so clicking inside doesn't close */}
         <div
           className="company-modal-card"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Banner */}
+          {/* Banner with close button and avatar */}
           <div className="company-modal-banner">
-            {/* Close */}
             <button className="company-modal-close" onClick={onClose}>
               ✕
             </button>
 
-            {/* Avatar */}
+            {/* Avatar: show logo or fallback initials */}
             <div className="company-modal-avatar-wrap">
               {company.logo ? (
                 <img
@@ -217,29 +239,47 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
             </div>
           </div>
 
-          {/* Body */}
+          {/* Body content */}
           <div className="company-modal-body">
-            {/* Name */}
             <h2 className="company-modal-name">
               {company.name || "N/A"}
             </h2>
 
-            {/* Location */}
+            {/* Location with optional Google Maps link */}
             {company.location && (
-              <p className="company-modal-location">
-                <MapPin size={13} />
-                {company.location}
-              </p>
+              (() => {
+                const mapUrl = getCompanyMapUrl(company);
+                if (mapUrl) {
+                  return (
+                    <a
+                      href={mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="company-modal-location hover:underline hover:text-blue-600 transition-colors"
+                      style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
+                    >
+                      <MapPin size={13} />
+                      {company.location}
+                    </a>
+                  );
+                }
+                return (
+                  <p className="company-modal-location">
+                    <MapPin size={13} />
+                    {company.location}
+                  </p>
+                );
+              })()
             )}
 
-            {/* Description */}
+            {/* Company description */}
             {company.description && (
               <p className="company-modal-description">{company.description}</p>
             )}
 
             <hr className="company-modal-divider" />
 
-            {/* Contact Info */}
+            {/* Company Info section */}
             <p className="company-modal-section-title">Company Info</p>
 
             <div className="company-modal-info-row">
@@ -256,7 +296,7 @@ const CompanyDetailModal = ({ open, onClose, company }) => {
                 <span>—</span>
               )}
             </div>
-            
+
             <div className="company-modal-info-row">
               <FileText size={15} className="cm-icon" />
               <span>Registered on: {company.createdAt ? company.createdAt.split("T")[0] : "—"}</span>

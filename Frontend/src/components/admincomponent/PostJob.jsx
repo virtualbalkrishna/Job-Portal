@@ -20,27 +20,57 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
+// (Legacy) An array used in earlier iterations; kept to avoid breaking imports.
 const companyArray = [];
 
+/**
+ * PostJob Component
+ *
+ * What it does: Provides a form for recruiters to publish a new job listing.
+ * Why it exists: This is how new jobs enter the system. The recruiter fills in
+ * details and the form submits the data to the backend to create a Job document.
+ */
 const PostJob = () => {
+  /**
+   * Form state object.
+   * Each key maps to a field in the job posting form.
+   * 'companyId' is set via the dropdown, not a text input.
+   */
   const [input, setInput] = useState({
     title: "",
     description: "",
-    requirements: "",
+    requirements: "",  // Comma-separated skills/requirements string
     salary: "",
     location: "",
-    jobType: "",
-    experience: "",
-    position: 0,
-    companyId: "",
+    jobType: "",       // e.g. "Full-time", "Part-time", "Remote"
+    experience: "",    // Years of experience required
+    position: 0,       // Number of open positions
+    companyId: "",     // MongoDB _id of the selected company
   });
+
   const navigate = useNavigate();
+  // Get all companies owned by this recruiter from Redux (populated on login)
   const { companies } = useSelector((store) => store.company);
+
+  /**
+   * Generic change handler for all text/number inputs.
+   * Dynamically updates the corresponding key in the 'input' state
+   * using the input element's 'name' attribute.
+   */
   const changeEventHandler = (e) => {
     setInput({ ...input, [e.target.name]: e.target.value });
   };
+
+  // Controls the loading spinner on the submit button
   const [loading, setLoading] = useState(false);
 
+  /**
+   * selectChangeHandler
+   *
+   * What it does: Handles the company dropdown selection.
+   * Finds the selected company by matching the lowercase name,
+   * then stores its MongoDB ID in the form state.
+   */
   const selectChangeHandler = (value) => {
     const selectedCompany = companies.find(
       (company) => company.name.toLowerCase() === value
@@ -48,6 +78,16 @@ const PostJob = () => {
     setInput({ ...input, companyId: selectedCompany._id });
   };
 
+  /**
+   * submitHandler
+   *
+   * What it does: Submits the job form data to the backend.
+   * Flow:
+   * 1. Prevents default browser form submission.
+   * 2. Makes a POST request to create a new Job document.
+   * 3. On success, navigates back to the admin jobs list.
+   * 4. Handles API-specific error messages gracefully.
+   */
   const submitHandler = async (e) => {
     e.preventDefault();
     try {
@@ -66,6 +106,7 @@ const PostJob = () => {
         navigate("/admin/jobs");
       }
     } catch (error) {
+      // Show the server's validation message if available, otherwise a generic error
       if (error.response && error.response.data) {
         toast.error(error.response.data.message || "Something went wrong");
       } else {
@@ -86,6 +127,7 @@ const PostJob = () => {
           className="p-8 max-w-4xl border border-gray-500 shadow-sm hover:shadow-xl hover:shadow- rounded-lg"
         >
           <div className="grid grid-cols-2 gap-5">
+            {/* ─── Text & Number Input Fields ─────────────────────────── */}
             <div>
               <Label>Title</Label>
               <Input
@@ -175,7 +217,9 @@ const PostJob = () => {
               />
             </div>
 
+            {/* ─── Company Dropdown ────────────────────────────────────── */}
             <div>
+              {/* Only show the company selector if the recruiter has at least one company */}
               {companies.length > 0 && (
                 <Select onValueChange={selectChangeHandler}>
                   <SelectTrigger className="w-[180px]">
@@ -197,7 +241,10 @@ const PostJob = () => {
               )}
             </div>
           </div>
+
+          {/* ─── Submit Button ───────────────────────────────────────── */}
           <div className="flex items-center justify-center mt-5">
+            {/* Show a spinner while the API request is in progress */}
             {loading ? (
               <Button className="w-full px-4 py-2 text-sm text-white bg-black rounded-md ">
                 {" "}
@@ -212,6 +259,8 @@ const PostJob = () => {
               </Button>
             )}
           </div>
+
+          {/* Remind the recruiter to register a company if they haven't yet */}
           {companies.length === 0 && (
             <p className="text-sm font-bold my-3 text-center text-red-600">
               *Please register a company to post jobs.*

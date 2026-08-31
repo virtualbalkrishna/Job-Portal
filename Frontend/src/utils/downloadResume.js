@@ -13,10 +13,8 @@ import { USER_API_ENDPOINT } from "./data";
 export const downloadResume = (url, filename = "Resume.pdf") => {
   if (!url) return;
   
-  // Construct proxy URL
-  const proxyUrl = `${USER_API_ENDPOINT}/resume/download?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(filename)}`;
+  const proxyUrl = `${USER_API_ENDPOINT}/resume/proxy?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(filename)}&disposition=attachment`;
 
-  // Create an invisible anchor to trigger the browser's download mechanism
   const link = document.createElement("a");
   link.href = proxyUrl;
   link.download = filename;
@@ -25,4 +23,10 @@ export const downloadResume = (url, filename = "Resume.pdf") => {
   link.click();
   document.body.removeChild(link);
 };
+
+export const getResumeProxyUrl = (url, filename = "Resume.pdf", disposition = "inline") => {
+  if (!url) return "#";
+  return `${USER_API_ENDPOINT}/resume/proxy?url=${encodeURIComponent(url)}&filename=${encodeURIComponent(filename)}&disposition=${disposition}`;
+};
+
 
